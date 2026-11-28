@@ -9,4 +9,8 @@
       2
   );
   --playback-time-height: 24px;
+
+  .os-scrollbar {
+    --os-size: 4px !important;
+  }
 }
