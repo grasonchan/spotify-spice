@@ -1,8 +1,18 @@
 [data-testid='progress-bar-background'],
 .x-progressBar-sliderArea {
-  height: var(--custom-progress-bar-slider-size);
   display: flex;
   align-items: center;
+}
+
+.x-progressBar-sliderArea {
+  height: var(--custom-progress-bar-slider-size);
+  top: calc(
+    (
+        var(--custom-progress-bar-height) -
+          var(--custom-progress-bar-slider-size)
+      ) /
+      2
+  );
 }
 
 [data-testid='progress-bar-background'],
