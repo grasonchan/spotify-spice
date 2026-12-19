@@ -7,7 +7,7 @@ import {
   originPlayer,
   showNotification,
 } from '@/lib/spicetify.js';
-import { MEDIA_STATUS } from '@/config/constants.js';
+import { FALLBACK_VOLUME, MEDIA_STATUS } from '@/config/constants.js';
 import { getTrack, getAlbumFeed } from '@/services/index.js';
 import { useMediaProgress } from '@/hooks/utils/use-media-progress.js';
 import { useVolumeSync } from '@/hooks/host/use-volume-sync.js';
@@ -27,6 +27,7 @@ export const useAudioPreview = ({ playStatus, onStart, onEnd }) => {
 
   if (!audioRef.current) {
     audioRef.current = new Audio();
+    audioRef.current.volume = FALLBACK_VOLUME.mediaVolume;
   }
   if (!cacheMapRef.current) {
     cacheMapRef.current = new Map();
@@ -83,10 +84,10 @@ export const useAudioPreview = ({ playStatus, onStart, onEnd }) => {
 
   const progress = useMediaProgress(audioRef.current);
 
-  useVolumeSync((volume) => {
+  useVolumeSync(({ mediaVolume }) => {
     const audio = audioRef.current;
     if (!audio) return;
-    audio.volume = volume;
+    audio.volume = mediaVolume;
   });
 
   useEffect(() => {
