@@ -2,6 +2,8 @@ import { Toggle } from '@/lib/host-components.js';
 import { DEFAULT_SETTINGS, SETTINGS_NAME } from './constants.js';
 import Modal from '@/components/shared/modal.js';
 import SettingRow from '@/components/shared/setting-row.js';
+import VolumeWarningMessage from './volume-warning-message.js';
+import './settings.css';
 
 const Settings = ({
   visible = false,
@@ -30,6 +32,12 @@ const Settings = ({
         onSelected={onAudioPreviewEnabledChange}
       />
     </SettingRow>
+    {audioPreviewEnabled && (
+      <div className="tp-settings-warning" role="note">
+        <h3>Volume warning</h3>
+        <VolumeWarningMessage />
+      </div>
+    )}
   </Modal>
 );
 

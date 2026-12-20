@@ -1,0 +1,22 @@
+.tp-settings-warning {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-left: 3px solid #e57373;
+  border-radius: 4px;
+  background: color-mix(in srgb, #e57373 10%, transparent);
+  color: var(--spice-subtext);
+  font-size: 12px;
+  line-height: 1.4;
+
+  strong {
+    color: var(--spice-text);
+  }
+
+  h3 {
+    margin-bottom: 8px;
+  }
+
+  p {
+    margin: 6px 0 0;
+  }
+}
