@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ContextMenu,
@@ -12,6 +12,8 @@ import { MEDIA_STATUS } from '@/config/constants.js';
 import { useAudioPreview } from './use-audio-preview.js';
 import SVGButton from '@/components/shared/svg-button.js';
 import { ProgressCircle } from '@/components/shared/progress/index.js';
+import VolumeWarningDialog from './volume-warning-dialog.js';
+import { AUDIO_PREVIEW_WARNING_ACKNOWLEDGED_KEY } from './constants.js';
 import './audio-preview.css';
 
 const activeClassName = 'tp-audio-preview-active';
@@ -24,6 +26,9 @@ const AudioPreview = ({
   onPreviewEnd,
 }) => {
   const [isRendered, setIsRendered] = useState(false);
+  const [isWarningVisible, setIsWarningVisible] = useState(false);
+  const pendingTrackUriRef = useRef('');
+  const warningAcknowledgedRef = useRef(false);
 
   const { status, track, progress, exit, startPreview } =
     useAudioPreview({
@@ -35,8 +40,52 @@ const AudioPreview = ({
       onEnd: onPreviewEnd,
     });
 
+  const confirmPreviewWarning = () => {
+    const trackUri = pendingTrackUriRef.current;
+    setIsWarningVisible(false);
+    pendingTrackUriRef.current = '';
+    warningAcknowledgedRef.current = true;
+    try {
+      localStorage.setItem(
+        AUDIO_PREVIEW_WARNING_ACKNOWLEDGED_KEY,
+        'true'
+      );
+    } catch (error) {
+      console.warn(
+        '[Track Peek]: Failed to save volume warning acknowledgement.',
+        error
+      );
+    }
+    startPreview(trackUri);
+  };
+
+  const cancelPreviewWarning = () => {
+    setIsWarningVisible(false);
+    pendingTrackUriRef.current = '';
+  };
+
   useEffect(() => {
-    const onMenuItemClick = ([trackUri]) => startPreview(trackUri);
+    try {
+      warningAcknowledgedRef.current =
+        localStorage.getItem(AUDIO_PREVIEW_WARNING_ACKNOWLEDGED_KEY) ===
+        'true';
+    } catch (error) {
+      console.warn(
+        '[Track Peek]: Failed to read volume warning acknowledgement.',
+        error
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    const onMenuItemClick = ([trackUri]) => {
+      if (warningAcknowledgedRef.current) {
+        startPreview(trackUri);
+        return;
+      }
+      setIsWarningVisible(true);
+      pendingTrackUriRef.current = trackUri;
+    };
 
     const menuItem = new ContextMenu.Item(
       'Preview audio',
@@ -104,70 +153,77 @@ const AudioPreview = ({
   ];
 
   return (
-    container &&
-    isRendered &&
-    createPortal(
-      <div
-        className="tp-audio-preview"
-        onTransitionEnd={handleTransitionEnd}
-      >
-        <TooltipWrapper
-          label={
-            <>
-              {track?.name}
-              {track?.artists && (
-                <span
-                  style={{
-                    fontSize: 12,
-                    color: 'var(--spice-subtext)',
-                  }}
-                >{` · ${track.artists.join(', ')}`}</span>
+    <>
+      {container &&
+        isRendered &&
+        createPortal(
+          <div
+            className="tp-audio-preview"
+            onTransitionEnd={handleTransitionEnd}
+          >
+            <TooltipWrapper
+              label={
+                <>
+                  {track?.name}
+                  {track?.artists && (
+                    <span
+                      style={{
+                        fontSize: 12,
+                        color: 'var(--spice-subtext)',
+                      }}
+                    >{` · ${track.artists.join(', ')}`}</span>
+                  )}
+                </>
+              }
+              placement="top"
+              disabled={disabled}
+            >
+              <div className="tp-audio-preview-metadata">
+                <div className="tp-audio-preview-cover">
+                  {track?.coverUrl && (
+                    <img
+                      src={track.coverUrl}
+                      alt="cover"
+                      width={24}
+                      height={24}
+                    />
+                  )}
+                </div>
+                <span className="tp-audio-preview-title">
+                  {track?.name ?? 'Loading...'}
+                </span>
+              </div>
+            </TooltipWrapper>
+            <div className="tp-audio-preview-controls">
+              {generalControls.map(
+                ({ icon, label, onClick, disabled = false }) => (
+                  <SVGButton
+                    key={label}
+                    icon={SVGIcons[icon]}
+                    tooltipProps={{ label }}
+                    disabled={disabled}
+                    onClick={onClick}
+                  />
+                )
               )}
-            </>
-          }
-          placement="top"
-          disabled={disabled}
-        >
-          <div className="tp-audio-preview-metadata">
-            <div className="tp-audio-preview-cover">
-              {track?.coverUrl && (
-                <img
-                  src={track.coverUrl}
-                  alt="cover"
-                  width={24}
-                  height={24}
+              <ProgressCircle size={26} progress={progress}>
+                <SVGButton
+                  icon={SVGIcons.pause}
+                  svgProps={{ width: 12, height: 12 }}
+                  tooltipProps={{ label: 'Stop' }}
+                  onClick={exit}
                 />
-              )}
+              </ProgressCircle>
             </div>
-            <span className="tp-audio-preview-title">
-              {track?.name ?? 'Loading...'}
-            </span>
-          </div>
-        </TooltipWrapper>
-        <div className="tp-audio-preview-controls">
-          {generalControls.map(
-            ({ icon, label, onClick, disabled = false }) => (
-              <SVGButton
-                key={label}
-                icon={SVGIcons[icon]}
-                tooltipProps={{ label }}
-                disabled={disabled}
-                onClick={onClick}
-              />
-            )
-          )}
-          <ProgressCircle size={26} progress={progress}>
-            <SVGButton
-              icon={SVGIcons.pause}
-              svgProps={{ width: 12, height: 12 }}
-              tooltipProps={{ label: 'Stop' }}
-              onClick={exit}
-            />
-          </ProgressCircle>
-        </div>
-      </div>,
-      container
-    )
+          </div>,
+          container
+        )}
+      <VolumeWarningDialog
+        visible={isWarningVisible}
+        onCancel={cancelPreviewWarning}
+        onConfirm={confirmPreviewWarning}
+      />
+    </>
   );
 };
 
