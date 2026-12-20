@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ContextMenu,
-  Platform,
-  SVGIcons,
-  URI,
-  originPlayer,
-  showNotification,
-} from '@/lib/spicetify.js';
+import { originPlayer, showNotification } from '@/lib/spicetify.js';
 import { FALLBACK_VOLUME, MEDIA_STATUS } from '@/config/constants.js';
 import { getTrack, getAlbumFeed } from '@/services/index.js';
 import { useMediaProgress } from '@/hooks/utils/use-media-progress.js';
 import { useVolumeSync } from '@/hooks/host/use-volume-sync.js';
+
+const MAX_CACHE_SIZE = 1000;
 
 export const useAudioPreview = ({ playStatus, onStart, onEnd }) => {
   const [status, setStatus] = useState(MEDIA_STATUS.IDLE);
@@ -19,6 +14,7 @@ export const useAudioPreview = ({ playStatus, onStart, onEnd }) => {
   const isAudioActiveRef = useRef(false);
   const snapshotRef = useRef(null);
   const cacheMapRef = useRef(null);
+  const previewRequestIdRef = useRef(0);
 
   const onStartRef = useRef(onStart);
   const onEndRef = useRef(onEnd);
@@ -90,13 +86,9 @@ export const useAudioPreview = ({ playStatus, onStart, onEnd }) => {
     audio.volume = mediaVolume;
   });
 
-  useEffect(() => {
-    const MENU_ITEM_NAME = 'Preview audio';
-    const MAX_CACHE_SIZE = 1000;
-    let clickId = 0;
-
-    const onMenuItemClick = async ([trackUri]) => {
-      const currentClickId = ++clickId;
+  const startPreview = useCallback(
+    async (trackUri) => {
+      const currentRequestId = ++previewRequestIdRef.current;
       interruptPlayback();
       cleanAudio();
       isAudioActiveRef.current = true;
@@ -147,8 +139,12 @@ export const useAudioPreview = ({ playStatus, onStart, onEnd }) => {
           }
         }
 
-        if (!(isAudioActiveRef.current && clickId === currentClickId))
+        if (!(
+          isAudioActiveRef.current &&
+          previewRequestIdRef.current === currentRequestId
+        )) {
           return;
+        }
         const { name, artists, coverUrl, previewUrl } =
           cacheMapRef.current.get(trackUri) ?? {};
         if (!previewUrl) {
@@ -162,8 +158,12 @@ export const useAudioPreview = ({ playStatus, onStart, onEnd }) => {
         audioRef.current.onended = exit;
         await audioRef.current.play();
       } catch (error) {
-        if (!(isAudioActiveRef.current && clickId === currentClickId))
+        if (!(
+          isAudioActiveRef.current &&
+          previewRequestIdRef.current === currentRequestId
+        )) {
           return;
+        }
         console.error('[Track Peek]:', error);
         showNotification(
           '[Track Peek]: Failed to load audio preview.',
@@ -171,23 +171,9 @@ export const useAudioPreview = ({ playStatus, onStart, onEnd }) => {
         );
         exit();
       }
-    };
-
-    const menuItem = new ContextMenu.Item(
-      MENU_ITEM_NAME,
-      onMenuItemClick,
-      ([uri]) =>
-        URI.isTrack(uri) &&
-        !Platform.History.location.state?.watchFeed?.isOpen,
-      SVGIcons.nowPlaying
-    );
-    menuItem.register();
-
-    return () => {
-      menuItem.deregister();
-      exit();
-    };
-  }, [exit]);
+    },
+    [exit]
+  );
 
   useEffect(() => {
     if (!playStatus) return;
@@ -208,10 +194,13 @@ export const useAudioPreview = ({ playStatus, onStart, onEnd }) => {
     };
   }, []);
 
+  useEffect(() => exit, [exit]);
+
   return {
     status,
     track,
     progress,
     exit,
+    startPreview,
   };
 };

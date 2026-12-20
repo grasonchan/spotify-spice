@@ -1,2 +1,7 @@
-export const { TooltipWrapper, ButtonPrimary, Toggle, Slider } =
-  Spicetify.ReactComponent;
+export const {
+  TooltipWrapper,
+  ButtonPrimary,
+  ButtonTertiary,
+  Toggle,
+  Slider,
+} = Spicetify.ReactComponent;
