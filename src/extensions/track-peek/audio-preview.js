@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { originPlayer, SVGIcons } from '@/lib/spicetify.js';
+import {
+  ContextMenu,
+  originPlayer,
+  Platform,
+  SVGIcons,
+  URI,
+} from '@/lib/spicetify.js';
 import { TooltipWrapper } from '@/lib/host-components.js';
 import { MEDIA_STATUS } from '@/config/constants.js';
 import { useAudioPreview } from './use-audio-preview.js';
@@ -19,14 +25,31 @@ const AudioPreview = ({
 }) => {
   const [isRendered, setIsRendered] = useState(false);
 
-  const { status, track, progress, exit } = useAudioPreview({
-    playStatus,
-    onStart: () => {
-      setIsRendered(true);
-      onPreviewStart?.();
-    },
-    onEnd: onPreviewEnd,
-  });
+  const { status, track, progress, exit, startPreview } =
+    useAudioPreview({
+      playStatus,
+      onStart: () => {
+        setIsRendered(true);
+        onPreviewStart?.();
+      },
+      onEnd: onPreviewEnd,
+    });
+
+  useEffect(() => {
+    const onMenuItemClick = ([trackUri]) => startPreview(trackUri);
+
+    const menuItem = new ContextMenu.Item(
+      'Preview audio',
+      onMenuItemClick,
+      ([uri]) =>
+        URI.isTrack(uri) &&
+        !Platform.History.location.state?.watchFeed?.isOpen,
+      SVGIcons.nowPlaying
+    );
+    menuItem.register();
+
+    return () => menuItem.deregister();
+  }, [startPreview]);
 
   const handleTransitionEnd = (event) => {
     if (
