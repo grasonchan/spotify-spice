@@ -1,0 +1,24 @@
+.tp-preview-warning {
+  padding: 12px 14px;
+  border-left: 3px solid #e57373;
+  border-radius: 4px;
+  background: color-mix(in srgb, #e57373 10%, transparent);
+  color: var(--spice-subtext);
+  font-size: 14px;
+  line-height: 1.4;
+
+  strong {
+    color: var(--spice-text);
+  }
+
+  p:not(:first-child) {
+    margin: 12px 0 0;
+  }
+}
+
+.tp-preview-warning-actions {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
