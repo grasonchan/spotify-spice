@@ -13,10 +13,10 @@
     "build": "webpack --config webpack.prod.js"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.7",
+    "@babel/core": "^8.1.9",
     "@babel/preset-react": "^8.1.5",
     "@eslint/js": "^9.39.5",
-    "@types/react": "~18.3.32",
+    "@types/react": "~18.3.33",
     "@types/react-dom": "~18.3.7",
     "babel-loader": "^10.1.1",
     "css-loader": "^7.1.5",
@@ -33,11 +33,11 @@
     "postcss": "^8.5.35",
     "prettier": "3.10.3",
     "style-loader": "^4.0.0",
-    "stylelint": "^18.2.0",
+    "stylelint": "^18.3.0",
     "stylelint-config-standard": "^41.1.0",
     "stylelint-high-performance-animation": "^2.1.0",
-    "webpack": "^5.113.0",
-    "webpack-cli": "^7.3.3",
+    "webpack": "^5.114.4",
+    "webpack-cli": "^8.0.0",
     "webpack-merge": "^6.0.1"
   },
   "engines": {
